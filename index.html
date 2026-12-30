@@ -55,6 +55,11 @@ html{background:#000}
 #xp{position:fixed;left:10px;top:calc(46px + env(safe-area-inset-top,0px));width:180px;height:18px;background:#0008;border-radius:9px;overflow:hidden;font:700 12px/18px system-ui;text-align:center}
 #xp i{position:absolute;left:0;top:0;bottom:0;background:#8a5cf6}#xp span{position:relative}
 #say{top:72px}
+#help{display:none;position:fixed;left:0;right:0;bottom:4px;text-align:center;font-size:13px;pointer-events:none}
+.tv #help{display:block}.tv #pad{display:none!important}
+.tv button:focus,.tv input:focus,.tv select:focus{outline:5px solid #fff;outline-offset:2px}
+#keys{position:fixed;left:0;right:0;bottom:4px;text-align:center;font-size:13px;pointer-events:none}
+.pc:not(.tv) #pad{display:none!important}.tv #keys{display:none}
 </style></head><body>
 <div id="turn">Xoay ngang điện thoại để chơi 🔄<br>(nhớ tắt khóa xoay màn hình)</div>
 <div id="dot"></div><div id="pad"></div><div id="say"></div><div id="hud"><span id="info"></span><div id="xp"><i></i><span></span></div><button onclick="show('more')" aria-label="Mở menu">☰</button></div>
@@ -348,4 +353,29 @@ if(trophy){tt-=dt;trophy.rotation.y+=dt*1.2;trophy.userData.tail.rotation.y=Math
 if(st=='reel'&&hold)crank.rotation.x-=dt*14;
 R.render(sc,cam)})();
 setMap();scene3();reset();
+// tay cầm cho TV
+let prev=[],fi=0,lastPanel='',tv=false,lt=0;
+const help=document.createElement('div');help.id='help';help.textContent='A: ném, kéo · X: tương tác · Y: xả ổ · LB: điện thoại · Start: menu';$('hud').append(help);
+function pads(now){requestAnimationFrame(pads);const dt=Math.min((now-lt)/1000,.05)||0;lt=now;
+const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(p=>p&&p.connected);if(!g)return;
+const dz=v=>Math.abs(v||0)>.2?v:0,b=g.buttons.map(x=>x.pressed),ax=g.axes.map(dz),hit=i=>b[i]&&!prev[i];
+if(!tv&&(b.some(x=>x)||ax.some(x=>x))){tv=true;document.body.classList.add('tv')}
+if(playing){
+if(tv){keys.jx=ax[0]||0;keys.jy=ax[1]||0;cam.rotation.y-=(ax[2]||0)*2.2*dt;cam.rotation.x=Math.max(-1.57,Math.min(1.57,cam.rotation.x-(ax[3]||0)*1.6*dt))}
+if(hit(0))press();if(!b[0]&&prev[0])release();if(hit(2))use();if(hit(3))$('chum').click();if(hit(4))show('phone');if(hit(9))show('more')}
+else{const el=document.querySelector('.p.on');if(el){const L=[...el.querySelectorAll('button,input[type=range],select')].filter(x=>!x.disabled);
+if(el.id!=lastPanel){lastPanel=el.id;fi=0}
+const c=L[fi=Math.min(fi,L.length-1)],side=(hit(15)?1:0)-(hit(14)?1:0),adj=c&&(c.type=='range'||c.tagName=='SELECT');
+if(adj&&side){if(c.type=='range'){c.value=+c.value+side*10;c.dispatchEvent(new Event('input'))}else{c.selectedIndex=Math.max(0,Math.min(c.options.length-1,c.selectedIndex+side));c.dispatchEvent(new Event('change'))}}
+const step=(hit(13)?1:0)-(hit(12)?1:0)+(adj?0:side);if(step&&L.length)fi=(fi+step+L.length)%L.length;
+if(tv&&L[fi]&&document.activeElement!==L[fi]){L[fi].focus();L[fi].scrollIntoView({block:'nearest',inline:'center'})}
+if(hit(0)&&c&&!adj){audio();c.click()}
+if(hit(1)&&el.id!='menu'){if(back=='more'||el.id=='more'||el.id=='phone'||el.id=='tank'||el.id=='chat')play();else show(back)}}}
+if(!playing)lastPanel=lastPanel;else lastPanel='';
+prev=b}
+requestAnimationFrame(pads);
+// bản PC: phím và chuột
+if(matchMedia('(pointer:fine)').matches){document.body.classList.add('pc');const k=document.createElement('div');k.id='keys';k.textContent='WASD: đi · Kéo chuột: nhìn · Space: ném, kéo · E: tương tác · Q: xả ổ · F: điện thoại · Esc: menu';$('hud').append(k)}
+addEventListener('keydown',e=>{if(e.repeat)return;const el=document.querySelector('.p.on');
+if(playing){if(e.code=='KeyQ')$('chum').click();if(e.code=='KeyF')show('phone');if(e.code=='Escape')show('more')}else if(e.code=='Escape'&&el&&el.id!='menu')play()});
 </script></body></html>
